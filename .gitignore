@@ -76,6 +76,14 @@ build/
 **/target/
 **/.idea/
 .idea/
+
+# Python backend
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+server-py/.env
+*.pyc
+
 /captures
 .externalNativeBuild
 .cxx

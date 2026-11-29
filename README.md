@@ -9,12 +9,15 @@ wyjqwy/
 ├── app/                    # Android 工程（Jetpack Compose）
 │   ├── app/                # 主模块 com.wyjqwy.app
 │   └── settings.gradle.kts
-├── server/                 # 后端服务（Spring Boot 3 + MyBatis-Plus）
-│   ├── src/main/java/      # 业务代码
+├── server/                 # 原 Java 后端（Spring Boot 3 + MyBatis-Plus，可回滚对照）
+│   ├── src/main/java/
 │   ├── src/main/resources/
-│   │   ├── application.yml
-│   │   └── db/migration/   # Flyway 数据库迁移
-│   └── push.sh             # 打包后上传 JAR 到服务器的脚本
+│   └── push.sh
+├── server-py/              # Python 后端（FastAPI，低内存，接口与 Android 契约兼容）
+│   ├── app/
+│   ├── sql/                # 与 Flyway V1–V4 对齐的建库脚本
+│   ├── push.sh / start.sh
+│   └── README.md
 └── openapi.yaml            # API 说明（部分接口与实现略有差异，以代码为准）
 ```
 
@@ -23,9 +26,10 @@ wyjqwy/
 | 层级 | 技术 |
 |------|------|
 | 客户端 | Kotlin、Jetpack Compose、Material3、Retrofit、OkHttp、DataStore |
-| 后端 | Java 17、Spring Boot 3.3、Spring Security、JWT、MyBatis-Plus |
-| 数据库 | MySQL 8 + Flyway 迁移 |
-| AI | 智谱 GLM（默认）/ Google Gemini（可切换），用于「对话记账」文本解析 |
+| 后端（推荐） | Python、FastAPI、SQLAlchemy、PyJWT、Uvicorn（见 `server-py/`） |
+| 后端（旧） | Java 17、Spring Boot 3.3、Spring Security、JWT、MyBatis-Plus（见 `server/`） |
+| 数据库 | MySQL 8（既有库可直接复用） |
+| AI | 阿里云百炼 DashScope（默认）/ 智谱 / Google Gemini，用于「对话记账」文本解析 |
 
 ## 功能概览
 
@@ -133,16 +137,28 @@ SERVER_BASE_URL=http://你的电脑局域网IP:8089/
 | `spring.datasource.*` | MySQL 连接 |
 | `server.port` | 服务端口 |
 | `app.jwt.secret` | JWT 签名密钥（生产环境务必更换，≥32 字节） |
-| `app.ai.provider` | `zhipu`（默认）或 `google` |
+| `app.ai.provider` | `bailian`（默认）、`zhipu` 或 `google`（别名：`dashscope` / `aliyun`） |
+| `app.ai.bailian.*` | 百炼 API Key、`model`（模型名）、`base-url`、`temperature` |
 | `app.ai.zhipu.*` | 智谱 API Key、模型名等 |
 | `app.ai.google.*` | Gemini API Key、模型名等 |
 
-切换 AI 提供商示例：
+切换百炼模型（**只改配置，不改代码**）：
 
 ```yaml
 app:
   ai:
-    provider: google   # 或 zhipu
+    provider: bailian
+    bailian:
+      api-key: ${DASHSCOPE_API_KEY}
+      model: qwen-max   # 或 qwen-plus-2025-07-28、glm-5、qwen3.7-plus 等
+```
+
+切换其他 AI 提供商：
+
+```yaml
+app:
+  ai:
+    provider: zhipu   # 或 google
 ```
 
 修改后重启后端即可。对话记账接口超时较长，客户端对 `/api/transactions/voice` 单独设置了 **180 秒** 超时。
